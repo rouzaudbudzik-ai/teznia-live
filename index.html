@@ -49,7 +49,7 @@
 </head>
 <body>
 <header>
-  <h1>Tężnia Live <small>real design from Teznia_parametric_v01 · climate effect at four sites · v2.2</small></h1>
+  <h1>Tężnia Live <small>real design from Teznia_parametric_v01 · climate effect at four sites · v2.3</small></h1>
 </header>
 <p class="note"><b>The model on screen is the Grasshopper design itself</b>: the main wall and the six prototypes (ROPE, PINE, BAMBOO, TILE, ROSE, NET), every post, rail, bolt, tray, pipe and twig, placed where the file puts them. Air flows around their real footprints. <b>Blue smoke</b> = humid, salty air leaving the tower; <b>red smoke and dots</b> = polluted air arriving. Choose one of four places: with “Live weather” the temperature, humidity, wind and PM come from Open-Meteo when the page is on a normal website; otherwise a typical day is <b>simulated</b>. Cooling is physics from the .gh file; particle capture is a <b>hypothesis</b>. Airflow and plume shape are a visual model, not CFD.</p>
 
@@ -84,13 +84,15 @@
     </div>
 
     <div class="card" id="drvcard">
-      <h2>Grasshopper link</h2>
-      <div class="seg"><button id="gh-file">Link scene file…</button><button id="gh-now">Reload</button></div>
-      <div class="hint" id="gh-msg">Choose the <b>teznia_scene.json</b> that Grasshopper writes (Downloads, or the “Teznia model” folder). The page then redraws by itself every time the file changes. Works in any browser, also when this page is saved on your computer.</div>
-      <div style="display:flex;gap:6px;margin-top:6px"><input id="gh-url" placeholder="or a web address of teznia_scene.json" style="flex:1;min-width:0;font:11px Lyon Text,Lyon Display,Lyon,Georgia,serif;padding:5px 7px;border:1px solid var(--line);border-radius:7px"><button id="gh-urlgo">Watch</button></div>
-      <div class="seg" id="gh-drvrow" style="margin-top:6px"><button id="gh-upd">Update from Rhino (Drive)</button><button id="gh-auto">Auto-update: off</button></div>
+      <h2>Update the design</h2>
+      <div id="dropzone" style="border:1.5px dashed var(--line);border-radius:9px;padding:14px 10px;text-align:center;margin-bottom:6px">Drop the newest <b>teznia_scene.json</b> from Grasshopper here, or anywhere on the page</div>
+      <div class="seg"><button id="gh-file">Choose file…</button><button id="gh-now" style="display:none">Reload</button></div>
+      <div class="hint" id="gh-msg">The page redraws at once with the new design.</div>
+      <input id="gh-url" style="display:none"><button id="gh-urlgo" style="display:none"></button>
+      <div class="seg" id="gh-drvrow" style="display:none"><button id="gh-upd"></button><button id="gh-auto"></button></div>
       <input type="file" id="gh-pick" accept=".json,application/json" style="display:none">
     </div>
+
 
     <div class="card">
       <h2>Public programme</h2>
@@ -142,7 +144,7 @@
       <div class="row"><label>colour gain</label><input id="gain" type="range" min="1" max="10" step="0.5" value="4"><output id="o-gain">×4</output></div>
       <textarea id="gjson" placeholder='paste slider JSON from Grasshopper, e.g. {"K_BLACK":4,"CL_POR":0.5}'></textarea>
       <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap"><button id="gapply">Apply values</button><label style="cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:5px 9px">Load file…<input id="gfile" type="file" accept=".json,application/json" style="display:none"></label><span class="err" id="gerr"></span></div>
-      <div class="hint">To show a newer design, load <b>teznia_scene.json</b> (written by Grasshopper, see README) with the button or drop it anywhere on the page. Pasted slider values change evaporation, pump hours and sensor layout only. Colour gain amplifies colours; probe readings are true model values.</div>
+      <div class="hint">To show a newer design, drop the newest <b>teznia_scene.json</b> anywhere on the page. Pasted slider values change evaporation, pump hours and sensor layout only. Colour gain amplifies colours; probe readings are true model values.</div>
     </div>
 
     <div class="card">
@@ -591,7 +593,7 @@ function loadScene(scn){
   SCENE=scn;Object.assign(G,scn.vals||{});initMats();deriveObjs();buildDrag();buildProbes();buildPlanGeo();buildFigs();buildItems();fillFocus();renderInfo();
   u.fill(0);v.fill(0);q.fill(0);t.fill(0);sr.fill(0);sg.fill(0);sb.fill(0);sc.fill(0);sk.fill(0);sage.fill(-1);dage.fill(-1);setFocus('ALL');for(let i=0;i<260;i++)step(1/30);
 }
-const readFile=f=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d&&d.objs){loadScene(d);$('gerr').textContent='design loaded: '+f.name+' ('+d.objs.length+' objects)'}else{loadGH(d);$('gerr').textContent='values loaded: '+f.name}}catch(_){$('gerr').textContent='could not read file'}};r.readAsText(f)};
+const readFile=f=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d&&d.objs){loadScene(d);$('gerr').textContent='design loaded: '+f.name+' ('+d.objs.length+' objects)';gmsg('New design loaded: '+f.name+' ('+d.objs.length+' objects), '+new Date().toLocaleTimeString()+'.')}else{loadGH(d);$('gerr').textContent='values loaded: '+f.name}}catch(_){$('gerr').textContent='could not read file'}};r.readAsText(f)};
 $('gfile').addEventListener('change',e=>{const f=e.target.files[0];if(f)readFile(f)});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readFile(f)});
 $('gain').addEventListener('input',e=>{GAIN.v=parseFloat(e.target.value);$('o-gain').textContent='×'+GAIN.v});
@@ -626,7 +628,7 @@ async function ghUpdate(force){
   finally{drvBusy=false}}
 $('gh-upd').onclick=()=>ghUpdate(true);
 $('gh-auto').onclick=()=>{if(drvAuto){clearInterval(drvAuto);drvAuto=null;$('gh-auto').textContent='Auto-update: off';$('gh-auto').classList.remove('on')}else{$('gh-auto').textContent='Auto-update: on (every 30 s)';$('gh-auto').classList.add('on');ghUpdate(false);drvAuto=setInterval(()=>ghUpdate(false),30000)}};
-$('gh-drvrow').style.display='flex';
+
 
 /* ---- Grasshopper link that works everywhere: a file on this computer (watched) or a web address (polled) ---- */
 let fh=null,fhMod=0,fhTimer=null,urlTimer=null,urlLast='',fhBusy=false;
