@@ -1,0 +1,83 @@
+# ---------------------------------------------------------------------------
+# TEZNIA LIVE viewer export.  Paste this whole block into the main GhPython script,
+# directly BELOW the existing  def _export(rows):  function (it uses Rhino-side names).
+# Then add ONE line in _main(), right after   parts, report, rows = build(v, clim)
+#         _export_scene(parts, v)
+# It writes teznia_scene.json (next to the budget CSV, or into Downloads): the file the web
+# viewer reads to show the CURRENT design (wall, prototypes and every part).
+# Tested outside Rhino only (same output as the exporter used for the first page); try it on a copy.
+# ---------------------------------------------------------------------------
+def scene_json(parts, v):
+    import json
+    cm = lambda x: int(round(x / 10.0))
+    P = lambda p: [cm(p[0]), cm(p[1]), cm(p[2])]
+    mats = sorted(set(p["mat"] for p in parts if p["unit"] != "CLIMATE"))
+    mi = dict((m, i) for i, m in enumerate(mats))
+    INF = {"WALL": "Blackthorn", "PROTO_ROPE": "Ropes", "PROTO_PINE": "Pine", "PROTO_BAMB": "Bamboo",
+           "PROTO_TILE": "Tiles", "PROTO_ROSE": "Rose", "PROTO_NET": "Nets"}
+
+    def corners_box(p):
+        o, xa, ya, za, d = p["o"], p["xa"], p["ya"], p["za"], p["d"]
+        cs = []
+        for k in (0, 1):
+            for (a, b) in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                cs.append(tuple(o[i] + xa[i] * d[0] * a + ya[i] * d[1] * b + za[i] * d[2] * k for i in range(3)))
+        return cs
+
+    def pts_of(p):
+        k = p["kind"]
+        if k == "box": return corners_box(p)
+        if k == "hex": return list(p["corners"])
+        if k == "cyl":
+            a, o, h = p["axis"], p["o"], p["h"]
+            return [o, (o[0] + a[0] * h, o[1] + a[1] * h, o[2] + a[2] * h)]
+        if k == "stick": return [p["p0"], p["p1"]]
+        if k == "mesh": return list(p["verts"])
+        return []
+
+    objs = {}
+    for p in parts:
+        if p["unit"] == "CLIMATE" or p["layer"] == "Wind rose": continue
+        O = objs.setdefault(p["unit"], {"code": p["unit"].replace("PROTO_", ""), "solids": [], "lines": [], "meshes": []})
+        m, k = mi[p["mat"]], p["kind"]
+        if k in ("box", "hex"):
+            O["solids"].append([m] + [c for q in pts_of(p) for c in P(q)])
+        elif k == "cyl":
+            q = pts_of(p)
+            O["lines"].append([m, cm(p["r"] * 2)] + P(q[0]) + P(q[1]))
+        elif k == "stick":
+            O["lines"].append([m, max(1, cm(p["r"] * 2))] + P(p["p0"]) + P(p["p1"]))
+        elif k == "mesh":
+            O["meshes"].append({"m": m, "v": [P(q) for q in p["verts"]], "f": [list(f) for f in p["faces"]]})
+    out = []
+    for u, O in objs.items():
+        if u not in INF: continue
+        ps = [q for p in parts if p["unit"] == u and p["layer"] == INF[u] for q in pts_of(p)]
+        al = [q for p in parts if p["unit"] == u and p["layer"] != "Brine" for q in pts_of(p)]
+        if not ps: continue
+        box = lambda L: [cm(min(q[0] for q in L)), cm(max(q[0] for q in L)), cm(min(q[1] for q in L)), cm(max(q[1] for q in L)), cm(min(q[2] for q in L)), cm(max(q[2] for q in L))]
+        O["infill"], O["bbox"] = box(ps), box(al)
+        O["posts"] = []
+        for p in parts:
+            if p["unit"] == u and p["layer"] in ("Posts", "Legs"):
+                qs = pts_of(p)
+                O["posts"].append([cm(min(q[0] for q in qs)), cm(max(q[0] for q in qs)), cm(min(q[1] for q in qs)), cm(max(q[1] for q in qs))])
+        out.append(O)
+    scene = {"mats": [{"n": m, "c": list(MATS[m][0]) if m in MATS else [200, 200, 200]} for m in mats], "objs": out, "vals": dict(v)}
+    return json.dumps(scene, separators=(",", ":"))
+
+
+def _export_scene(parts, v):
+    """Writes teznia_scene.json (next to the budget CSV, or Downloads) when the design changed."""
+    text = scene_json(parts, v)
+    if sc.sticky.get(_KEY + "_scene") == text: return
+    dl = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "Downloads")
+    for folder in (EXPORT_DIR, dl):
+        try:
+            if folder == EXPORT_DIR and not System.IO.Directory.Exists(System.IO.Path.GetPathRoot(folder)): continue
+            if not System.IO.Directory.Exists(folder): System.IO.Directory.CreateDirectory(folder)
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "teznia_scene.json"), text, System.Text.UTF8Encoding(False))
+            sc.sticky[_KEY + "_scene"] = text
+            return
+        except Exception:
+            pass
