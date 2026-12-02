@@ -13,8 +13,8 @@
   h1 small{color:var(--dim);font-size:12px;margin-left:8px}
   .note{color:var(--dim);font-size:12px;padding:0 18px 10px;max-width:1100px}
   .wrap{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;padding:0 18px 18px}
-  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
-  .stage{align-self:start;position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}.stage{position:relative;top:auto}}
+  .stage{align-self:start;position:sticky;top:8px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   canvas{display:block;width:100%;height:auto;max-height:82vh;object-fit:contain;background:#fff}
   .hud{position:absolute;left:10px;bottom:8px;color:var(--dim);font-size:11px;pointer-events:none}
   .side{display:flex;flex-direction:column;gap:10px}
@@ -49,7 +49,7 @@
 </head>
 <body>
 <header>
-  <h1>Tężnia Live <small>real design from Teznia_parametric_v01 · climate effect at four sites · v2.3</small></h1>
+  <h1>Tężnia Live <small>real design from Teznia_parametric_v01 · climate effect at four sites · v2.4</small></h1>
 </header>
 <p class="note"><b>The model on screen is the Grasshopper design itself</b>: the main wall and the six prototypes (ROPE, PINE, BAMBOO, TILE, ROSE, NET), every post, rail, bolt, tray, pipe and twig, placed where the file puts them. Air flows around their real footprints. <b>Blue smoke</b> = humid, salty air leaving the tower; <b>red smoke and dots</b> = polluted air arriving. Choose one of four places: with “Live weather” the temperature, humidity, wind and PM come from Open-Meteo when the page is on a normal website; otherwise a typical day is <b>simulated</b>. Cooling is physics from the .gh file; particle capture is a <b>hypothesis</b>. Airflow and plume shape are a visual model, not CFD.</p>
 
